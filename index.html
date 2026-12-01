@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <meta name="description" content="Estima el área bajo la curva de polinomios, exponenciales y funciones trigonométricas con simulación Monte Carlo.">
+  <title>Integral Monte Carlo · Simulador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script type="module" src="./app.js?v=3"></script>
+</head>
+<body>
+  <header class="top"><div class="shell top-inner">
+    <a class="brand" href="./" aria-label="Integral Monte Carlo, inicio">∫ Monte Carlo</a>
+    <nav aria-label="Secciones">
+      <a class="top-link" href="#experimento">Experimento</a>
+      <a class="top-link" id="report-link" href="#reporte" hidden>Reporte</a>
+      <a class="top-link" href="#metodologia">Metodología</a>
+      <a class="top-link" href="#codigo">Código</a>
+    </nav>
+  </div></header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <p class="kicker">Simulación Monte Carlo · Método del valor medio</p>
+      <h1 id="title">¿Cuánta área hay bajo la curva?</h1>
+      <p>Elige una función, define el intervalo y lanza puntos aleatorios. El promedio de sus alturas, multiplicado por el ancho del intervalo, estima la integral.</p>
+    </section>
+
+    <form id="form" class="builder" novalidate>
+      <div class="steps">
+        <section class="panel step" id="experimento" aria-labelledby="step-function">
+          <div class="step-head"><span class="step-num">1</span><h2 id="step-function">Elige la función</h2></div>
+          <div class="city-picker" role="group" aria-labelledby="step-function">
+            <button type="button" data-tipo="polinomio" aria-pressed="true">Polinomio</button>
+            <button type="button" data-tipo="exponencial" aria-pressed="false">Exponencial</button>
+            <button type="button" data-tipo="trigonometrica" aria-pressed="false">Trigonométrica</button>
+          </div>
+          <p class="hint" id="tipo-hint"></p>
+        </section>
+
+        <section class="panel step" aria-labelledby="step-params">
+          <div class="step-head"><span class="step-num">2</span><h2 id="step-params">Parámetros de la función</h2></div>
+
+          <div data-params="polinomio">
+            <div class="sentence">Polinomio de grado <input type="number" id="grado" min="0" max="10" step="1" value="2" aria-label="Grado del polinomio"></div>
+            <div class="coef-grid" id="coefs" aria-label="Coeficientes del polinomio"></div>
+            <p class="hint">Cada coeficiente aᵢ multiplica a xⁱ. Grado máximo: 10.</p>
+          </div>
+
+          <div data-params="exponencial" hidden>
+            <div class="sentence formula-sentence">
+              <span>f(x) =</span>
+              <input type="number" id="exp-a" step="any" min="0.0001" value="2" aria-label="Base a">
+              <span class="sup">^ (</span>
+              <input type="number" id="exp-b" step="any" value="1" aria-label="Exponente b">
+              <span>· x )</span>
+            </div>
+            <p class="hint">La base a debe ser positiva. Si b &gt; 0 y a &gt; 1 la función crece rápido: usa intervalos moderados.</p>
+          </div>
+
+          <div data-params="trigonometrica" hidden>
+            <div class="sentence formula-sentence">
+              <span>f(x) =</span>
+              <input type="number" id="trig-a1" step="any" value="2" aria-label="Amplitud del seno a1">
+              <span>· sen(</span>
+              <input type="number" id="trig-b1" step="any" value="1" aria-label="Frecuencia del seno b1">
+              <span>x) +</span>
+              <input type="number" id="trig-a2" step="any" value="3" aria-label="Amplitud del coseno a2">
+              <span>· cos(</span>
+              <input type="number" id="trig-b2" step="any" value="2" aria-label="Frecuencia del coseno b2">
+              <span>x)</span>
+            </div>
+            <p class="hint">a₁ y a₂ son amplitudes; b₁ y b₂ son frecuencias.</p>
+          </div>
+        </section>
+
+        <section class="panel step" aria-labelledby="step-interval">
+          <div class="step-head"><span class="step-num">3</span><h2 id="step-interval">Intervalo [a, b]</h2></div>
+          <div class="sentence">Integra desde <input type="number" id="lim-a" step="any" value="0" aria-label="Límite inferior a"> hasta <input type="number" id="lim-b" step="any" value="2" aria-label="Límite superior b"></div>
+          <div class="city-picker presets" id="interval-presets" role="group" aria-label="Intervalos predefinidos">
+            <button type="button" data-a="0" data-b="1">[0, 1]</button>
+            <button type="button" data-a="0" data-b="2">[0, 2]</button>
+            <button type="button" data-a="-1" data-b="1">[−1, 1]</button>
+            <button type="button" data-a="0" data-b="3.141592653589793">[0, π]</button>
+            <button type="button" data-a="0" data-b="6.283185307179586">[0, 2π]</button>
+          </div>
+        </section>
+
+        <section class="panel step" aria-labelledby="step-runs">
+          <div class="step-head"><span class="step-num">4</span><h2 id="step-runs">Réplicas y semilla</h2></div>
+          <div class="sentence">Genera <input type="number" id="replicas" min="1" max="50000" step="1" value="10000" aria-label="Número de réplicas"> puntos aleatorios con semilla <input type="number" id="semilla" min="0" step="1" value="2026" aria-label="Semilla"></div>
+          <div class="city-picker presets" id="replica-presets" role="group" aria-label="Réplicas predefinidas">
+            <button type="button" data-value="100">100</button>
+            <button type="button" data-value="1000">1,000</button>
+            <button type="button" data-value="10000">10,000</button>
+            <button type="button" data-value="50000">50,000</button>
+          </div>
+          <p class="hint">Con la misma semilla y parámetros obtienes exactamente la misma corrida.</p>
+        </section>
+      </div>
+
+      <aside class="panel preview" aria-labelledby="preview-title">
+        <p class="kicker" id="preview-title">Vista previa</p>
+        <p class="formula" id="formula" aria-live="polite"></p>
+        <div class="preview-plot"><canvas id="preview" role="img" aria-label="Gráfica de la función en el intervalo"></canvas></div>
+        <dl class="mini-dl">
+          <div><dt>Intervalo</dt><dd id="pv-interval"></dd></div>
+          <div><dt>Ancho b − a</dt><dd id="pv-width"></dd></div>
+          <div><dt>Réplicas</dt><dd id="pv-runs"></dd></div>
+        </dl>
+        <p id="status" class="form-error" role="status"></p>
+        <div class="preview-actions">
+          <button type="button" class="reset" id="reset">Restablecer</button>
+          <button class="primary" id="run" type="submit">Estimar integral <span aria-hidden="true">→</span></button>
+        </div>
+      </aside>
+    </form>
+
+    <section id="reporte" class="report" aria-labelledby="report-title" hidden>
+      <div class="report-head">
+        <div>
+          <p class="kicker" id="report-kicker"></p>
+          <h2 id="report-title" class="report-title" tabindex="-1"></h2>
+          <p class="verdict" id="verdict"></p>
+        </div>
+        <a class="reset" href="#experimento">Editar experimento</a>
+      </div>
+
+      <div class="kpis">
+        <article class="kpi"><p class="kpi-label">Estimación Monte Carlo</p><p class="kpi-value accent" id="k-est"></p></article>
+        <article class="kpi"><p class="kpi-label">Valor exacto (analítico)</p><p class="kpi-value" id="k-exact"></p></article>
+        <article class="kpi"><p class="kpi-label">Error relativo</p><p class="kpi-value" id="k-err"></p></article>
+        <article class="kpi"><p class="kpi-label">IC 95% (± margen)</p><p class="kpi-value" id="k-ic"></p></article>
+      </div>
+
+      <section class="panel chart-panel" aria-labelledby="chart-title">
+        <div class="panel-top">
+          <div><h3 id="chart-title"></h3><p class="subtle" id="chart-note"></p></div>
+          <div class="segment" role="group" aria-label="Gráfica">
+            <button type="button" data-chart="muestras" aria-pressed="true">Muestras</button>
+            <button type="button" data-chart="convergencia" aria-pressed="false">Convergencia</button>
+            <button type="button" data-chart="error" aria-pressed="false">Error vs N</button>
+            <button type="button" data-chart="distribucion" aria-pressed="false">Distribución</button>
+          </div>
+        </div>
+        <div class="plot"><canvas id="chart" role="img" aria-label="Gráfica del experimento"></canvas><div class="tip" id="tip" hidden></div></div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <div class="parameter-pair">
+        <article class="panel parameter-card current-parameters">
+          <h4>Parámetros de entrada</h4>
+          <dl id="used"></dl>
+        </article>
+        <article class="panel parameter-card">
+          <h4>Estudio de convergencia</h4>
+          <div class="table-wrap"><table>
+            <caption class="sr-only">Estimación y error para distintos tamaños de muestra</caption>
+            <thead><tr><th scope="col">N</th><th scope="col">Estimación</th><th scope="col">Error abs.</th><th scope="col">Error est.</th></tr></thead>
+            <tbody id="conv-body"></tbody>
+          </table></div>
+          <p class="hint">Misma semilla, distintos tamaños de muestra.</p>
+        </article>
+      </div>
+
+      <section class="panel conclusion" aria-labelledby="conclusion-title">
+        <div class="step-head"><span class="badge" id="conv-badge"></span><h3 id="conclusion-title">Conclusión: ¿existe convergencia?</h3></div>
+        <div id="conclusion" class="conclusion-text"></div>
+      </section>
+
+      <section class="panel detail-table" aria-labelledby="samples-title">
+        <div class="panel-top">
+          <div><h3 id="samples-title">Parámetros de salida: valores generados</h3><p class="subtle" id="samples-note"></p></div>
+          <button class="reset" id="download" type="button">Descargar CSV ↓</button>
+        </div>
+        <div class="table-wrap"><table>
+          <caption class="sr-only">Valores aleatorios, alturas y áreas de cada réplica</caption>
+          <thead><tr><th scope="col">Réplica i</th><th scope="col">xᵢ ~ U(a, b)</th><th scope="col">Altura f(xᵢ)</th><th scope="col">Área (b − a)·f(xᵢ)</th></tr></thead>
+          <tbody id="samples-body"></tbody>
+          <tfoot><tr><th scope="row">Promedio</th><td></td><td id="mean-height"></td><td id="mean-area"></td></tr></tfoot>
+        </table></div>
+        <button type="button" class="text-button" id="more">Mostrar más filas</button>
+      </section>
+    </section>
+
+    <details class="method" id="metodologia"><summary>Método</summary>
+      <div class="method-content">
+        <p>Para estimar <span class="mono">∫ₐᵇ f(x) dx</span> se generan N valores <span class="mono">xᵢ ~ U(a, b)</span>. Cada valor da una altura <span class="mono">f(xᵢ)</span> y un área de rectángulo <span class="mono">(b − a)·f(xᵢ)</span>. La estimación es el promedio de esas áreas:</p>
+        <p class="mono block">Î = (b − a) · (1/N) · Σ f(xᵢ)</p>
+        <p>Por la ley de los grandes números, Î converge al valor de la integral cuando N crece. Por el teorema central del límite, su error estándar es <span class="mono">s / √N</span>: para reducir el error a la mitad se necesitan cuatro veces más réplicas. El intervalo de confianza del 95% es <span class="mono">Î ± 1.96·s/√N</span>.</p>
+        <p>El valor exacto se calcula con la antiderivada de cada función y sólo sirve para comparar. Las áreas negativas (cuando f(x) &lt; 0) restan, igual que en la integral definida.</p>
+      </div>
+    </details>
+
+    <details class="method" id="codigo"><summary>Código (clases y métodos)</summary>
+      <div class="method-content">
+        <p>La simulación corre en Python en el servidor (función serverless de Vercel). El navegador sólo envía los parámetros de entrada y dibuja los de salida.</p>
+        <ul class="files">
+          <li><a href="./entregables/montecarlo.txt" target="_blank">montecarlo.txt</a> — clases <span class="mono">Funcion</span>, <span class="mono">Polinomio</span>, <span class="mono">Exponencial</span>, <span class="mono">Trigonometrica</span> y <span class="mono">SimuladorMontecarlo</span>.</li>
+          <li><a href="./entregables/api_simular.txt" target="_blank">api_simular.txt</a> — endpoint <span class="mono">POST /api/simular</span>: recibe entradas, regresa salidas.</li>
+        </ul>
+      </div>
+    </details>
+    <footer><span>MA2004B · Optimización Estocástica</span><span>Integración Monte Carlo</span></footer>
+  </main>
+</body>
+</html>
