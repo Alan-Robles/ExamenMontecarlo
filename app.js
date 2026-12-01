@@ -449,7 +449,7 @@ function conclusion() {
     parts.push(`<strong>${converge ? 'Sí existe convergencia.' : 'La convergencia no es evidente con estos parámetros.'}</strong> Al pasar de N = ${integer.format(first.n)} a N = ${integer.format(last.n)}, el error estándar bajó de ${fmt(first.error_estandar)} a ${fmt(last.error_estandar)} y el error absoluto contra el valor exacto pasó de ${fmt(first.error_absoluto)} a ${fmt(last.error_absoluto)}.`);
     if (s !== null) parts.push(`La pendiente de log(error estándar) contra log(N) es <strong>${fmt(s, 2)}</strong>; la teoría predice −0.50. El error decrece como ${SQRT_N}: multiplicar las réplicas por 100 reduce el error unas 10 veces.`);
     parts.push(`Con ${integer.format(r.replicas)} réplicas, el valor exacto ${fmt(r.exacta)} ${inside ? '<strong>sí cae</strong>' : '<strong>no cae</strong>'} dentro del IC 95% [${fmt(r.ic95[0])}, ${fmt(r.ic95[1])}]${inside ? '.' : '. Esto pasa en cerca del 5% de las corridas por azar; prueba con más réplicas u otra semilla.'}`);
-    parts.push('La convergencia está garantizada por la ley de los grandes números porque f es continua y acotada en [a, b]; la velocidad ${SQRT_N} no depende de qué tan complicada sea la función.');
+    parts.push(`La convergencia está garantizada por la ley de los grandes números porque f es continua y acotada en [a, b]; la velocidad ${SQRT_N} no depende de qué tan complicada sea la función.`);
   }
   $('conclusion').innerHTML = parts.map((t) => `<p>${t}</p>`).join('');
 }
@@ -546,7 +546,7 @@ const tickLabel = (v) => {
 };
 
 /* crea escalas y dibuja ejes; log en x y/o y opcional */
-function axes(ctx, w, h, { x: [x0, x1], y: [y0, y1], logX = false, logY = false, pad = { l: 58, r: 16, t: 14, b: 32 }, xLabel = '', yLabel = '' }) {
+function axes(ctx, w, h, { x: [x0, x1], y: [y0, y1], logX = false, logY = false, pad = { l: 58, r: 30, t: 14, b: 32 }, xLabel = '', yLabel = '' }) {
   const L = (v) => Math.log10(v);
   const tx = logX ? L : (v) => v, ty = logY ? L : (v) => v;
   const [a0, a1, b0, b1] = [tx(x0), tx(x1), ty(y0), ty(y1)];
